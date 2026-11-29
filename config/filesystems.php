@@ -17,6 +17,8 @@ return [
 
     'profile_storage' => env('PROFILE_STORAGE', 'local'),
 
+    'profile_image_supabase_fallback' => env('PROFILE_IMAGE_SUPABASE_FALLBACK', false),
+
     'profile_upload_bucket' => env('PROFILE_UPLOAD_BUCKET', 'portfolio-uploads'),
 
     /*
@@ -59,7 +61,7 @@ return [
             'bucket' => env('SUPABASE_S3_BUCKET', env('AWS_BUCKET')),
             'url' => env('SUPABASE_S3_URL', env('AWS_URL')),
             'endpoint' => env('SUPABASE_S3_ENDPOINT', env('AWS_ENDPOINT')),
-            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', true),
+            'use_path_style_endpoint' => env('SUPABASE_S3_USE_PATH_STYLE_ENDPOINT', env('AWS_USE_PATH_STYLE_ENDPOINT', true)),
             'throw' => false,
             'report' => false,
         ],

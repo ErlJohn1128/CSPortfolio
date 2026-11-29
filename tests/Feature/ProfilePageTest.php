@@ -21,6 +21,30 @@ function completeStudentProfile(): array
     ];
 }
 
+test('students can remove and restore their homepage listing without disabling direct links', function () {
+    $student = User::factory()->create([...completeStudentProfile(), 'name' => 'Listing Owner']);
+    $other = User::factory()->create([...completeStudentProfile(), 'name' => 'Another Student']);
+
+    $this->actingAs($student)->patch(route('dashboard.listing'), ['is_listed' => '0', 'id' => $other->id])
+        ->assertRedirect(route('dashboard'))->assertSessionHasNoErrors();
+    expect($student->fresh()->is_listed)->toBeFalse()
+        ->and($other->fresh()->is_listed)->toBeTrue();
+    $this->get(route('home'))->assertOk()->assertDontSee('Listing Owner')->assertSee('Another Student');
+    $this->get(route('profile.student', $student))->assertOk()->assertSee('Listing Owner');
+
+    $this->patch(route('dashboard.listing'), ['is_listed' => '1'])->assertRedirect(route('dashboard'));
+    $this->get(route('home'))->assertOk()->assertSee('Listing Owner');
+});
+
+test('the creator credit links to the configured student profile on public pages', function () {
+    $owner = User::factory()->create(completeStudentProfile());
+    config(['app.portfolio_owner_id' => $owner->id]);
+    $link = 'href="'.route('profile.student', $owner).'"';
+
+    $this->get(route('home'))->assertOk()->assertSee($link, false);
+    $this->get(route('profile.student', $owner))->assertOk()->assertSee($link, false);
+});
+
 test('student cards open the profile page', function () {
     $student = User::factory()->create([
         ...completeStudentProfile(),
@@ -36,7 +60,8 @@ test('student cards open the profile page', function () {
         ->assertSee('Student With Bio')
         ->assertSee('BSCS-2A')
         ->assertSee('I make things.')
-        ->assertSee(route('profile.student', $student));
+        ->assertSee('href="'.route('profile.student', $student).'"', false)
+        ->assertSee('See Profile');
 
     $this->get(route('profile.student', $student))
         ->assertOk()
@@ -45,6 +70,32 @@ test('student cards open the profile page', function () {
         ->assertSee('https://github.com/student/portfolio')
         ->assertSee('https://student.example.com')
         ->assertDontSee('Allen Bien Carlo T. Tatel');
+});
+
+test('project descriptions appear on profiles and are escaped', function () {
+    $student = User::factory()->create([
+        ...completeStudentProfile(),
+        'project_description' => 'Portfolio <script>alert("test")</script>',
+    ]);
+
+    $this->get(route('home'))->assertOk()
+        ->assertSee('Project description')
+        ->assertSee('Portfolio <script>alert("test")</script>')
+        ->assertDontSee('<script>alert("test")</script>', false);
+    $this->get(route('profile.student', $student))->assertOk()
+        ->assertSee('Portfolio <script>alert("test")</script>')
+        ->assertDontSee('<script>alert("test")</script>', false);
+});
+
+test('existing profiles without a project description remain visible', function () {
+    $student = User::factory()->create(completeStudentProfile());
+
+    $this->get(route('home'))->assertOk()->assertSee($student->name)->assertSee('Not provided yet.');
+    $this->get(route('profile.student', $student))->assertOk()->assertSee('Not provided yet.');
+});
+
+test('the separate class project page is no longer available', function () {
+    $this->get('/projects')->assertNotFound();
 });
 
 test('the home page excludes students without a bio', function () {
@@ -60,16 +111,19 @@ test('the home page excludes students without a bio', function () {
         ->assertSee('No complete profiles in this class yet.');
 });
 
-test('the home page excludes a profile without a mobile preview', function () {
-    User::factory()->create([
-        ...completeStudentProfile(),
-        'preview_images' => ['desktop_2' => 'portfolio-previews/desktop-2.png'],
-    ]);
+test('profiles without mobile previews appear on the home page and show desktop previews', function () {
+    $profile = completeStudentProfile();
+    unset($profile['preview_images']['mobile_1'], $profile['preview_images']['mobile_2'], $profile['preview_images']['mobile_3']);
+    $student = User::factory()->create([...$profile, 'name' => 'Desktop Only']);
 
     $this->get(route('home'))
         ->assertOk()
-        ->assertDontSee(asset('storage/portfolio-previews/desktop-2.png'))
-        ->assertSee('No complete profiles in this class yet.');
+        ->assertSee('Desktop Only')
+        ->assertSee(asset('storage/portfolio-previews/desktop-2.png'));
+    $this->get(route('profile.student', $student))
+        ->assertOk()
+        ->assertSee(asset('storage/portfolio-previews/desktop-2.png'))
+        ->assertSee('Next portfolio preview');
 });
 
 test('the home page requires every profile detail and preview', function (string $missing) {
@@ -84,7 +138,7 @@ test('the home page requires every profile detail and preview', function (string
     $this->get(route('home'))->assertDontSee('Incomplete Profile');
 })->with([
     'bio', 'profile_photo_path', 'portfolio_repository_url', 'portfolio_site_url',
-    'desktop_1', 'desktop_2', 'desktop_3', 'mobile_1', 'mobile_2', 'mobile_3',
+    'desktop_1', 'desktop_2', 'desktop_3',
 ]);
 
 test('search filters complete profiles by name, block or bio regardless of case', function () {

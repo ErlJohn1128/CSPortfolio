@@ -15,6 +15,8 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    'portfolio_owner_id' => env('PORTFOLIO_OWNER_ID'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

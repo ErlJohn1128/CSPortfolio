@@ -16,7 +16,7 @@ Route::get('/email/verification/complete/{user}/{hash}', function (User $user, s
         event(new Verified($user));
     }
 
-    return response()->view('email-verified')
+    return response()->view('auth.email-verified')
         ->header('Cache-Control', 'no-store')
         ->header('Referrer-Policy', 'no-referrer');
 })->middleware(['signed', 'throttle:6,1'])->name('verification.complete');
@@ -30,7 +30,9 @@ Route::get('/', function (Request $request) {
     $search = trim($filters['search'] ?? '');
     $block = array_key_exists('block', $filters) ? $filters['block'] : 'BSCS-2A';
     $users = User::query()
-        ->select(['id', 'name', 'block', 'bio', 'profile_photo_path', 'preview_images', 'portfolio_repository_url', 'portfolio_site_url'])
+        ->select(['id', 'name', 'block', 'bio', 'project_description', 'profile_photo_path', 'preview_images', 'portfolio_repository_url', 'portfolio_site_url'])
+        ->where('is_listed', true)
+        ->where('is_hidden_by_admin', false)
         ->when($block !== null, fn ($query) => $query->where('block', $block))
         ->whereNotNull('bio')
         ->whereNotNull('profile_photo_path')
@@ -44,11 +46,9 @@ Route::get('/', function (Request $request) {
                 return false;
             }
 
-            foreach (['desktop', 'mobile'] as $type) {
-                foreach (range(1, 3) as $index) {
-                    if (blank($user->preview_images[$type.'_'.$index] ?? null)) {
-                        return false;
-                    }
+            foreach (range(1, 3) as $index) {
+                if (blank($user->preview_images['desktop_'.$index] ?? null)) {
+                    return false;
                 }
             }
 
@@ -69,6 +69,8 @@ Route::get('/profile/{user}', function (User $user) {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [Dashboard::class, 'index'])->name('dashboard');
+    Route::patch('/dashboard/listing', [Dashboard::class, 'updateListing'])->name('dashboard.listing');
+    Route::patch('/dashboard/users/{user}/listing', [Dashboard::class, 'moderateListing'])->name('dashboard.users.listing');
     Route::post('/dashboard/uploads', [Dashboard::class, 'uploadUrl'])->middleware('throttle:30,1')->name('dashboard.upload-url');
     Route::post('/dashboard', [Dashboard::class, 'store'])->middleware(HydrateProfileUploads::class)->name('dashboard.store');
 });

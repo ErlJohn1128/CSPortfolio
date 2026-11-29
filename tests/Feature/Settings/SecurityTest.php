@@ -1,9 +1,7 @@
 <?php
 
-use App\Livewire\Settings\Security;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
-use Livewire\Livewire;
 
 beforeEach(function () {});
 
@@ -37,13 +35,13 @@ test('password can be updated', function () {
 
     $this->actingAs($user);
 
-    $response = Livewire::test(Security::class)
-        ->set('current_password', 'password')
-        ->set('password', 'new-password')
-        ->set('password_confirmation', 'new-password')
-        ->call('updatePassword');
+    $response = $this->put(route('security.update'), [
+        'current_password' => 'password',
+        'password' => 'new-password',
+        'password_confirmation' => 'new-password',
+    ]);
 
-    $response->assertHasNoErrors();
+    $response->assertSessionHasNoErrors();
 
     expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
 });
@@ -55,11 +53,19 @@ test('correct password must be provided to update password', function () {
 
     $this->actingAs($user);
 
-    $response = Livewire::test(Security::class)
-        ->set('current_password', 'wrong-password')
-        ->set('password', 'new-password')
-        ->set('password_confirmation', 'new-password')
-        ->call('updatePassword');
+    $response = $this->put(route('security.update'), [
+        'current_password' => 'wrong-password',
+        'password' => 'new-password',
+        'password_confirmation' => 'new-password',
+    ]);
 
-    $response->assertHasErrors(['current_password']);
+    $response->assertInvalid(['current_password']);
+});
+
+test('password updates require a verified account', function () {
+    $this->put(route('security.update'), [])->assertRedirect(route('login'));
+
+    $this->actingAs(User::factory()->unverified()->create())
+        ->put(route('security.update'), [])
+        ->assertRedirect(route('verification.notice'));
 });

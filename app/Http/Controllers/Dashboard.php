@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Services\ProfileImages;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -32,7 +34,37 @@ class Dashboard extends Controller
             'user' => $user,
             'socialPlatforms' => self::SOCIAL_PLATFORMS,
             'socials' => $user->socials()->pluck('url', 'platform')->all(),
+            'managedUsers' => $user->can('manage-user-listings')
+                ? User::query()->select(['id', 'name', 'email', 'bio', 'is_listed', 'is_hidden_by_admin'])
+                    ->where('id', '!=', $user->getKey())->orderBy('name')->get()
+                : null,
         ]);
+    }
+
+    public function updateListing(Request $request): RedirectResponse
+    {
+        $validated = $request->validate(['is_listed' => ['required', 'boolean']]);
+        $user = $request->user();
+        $user->is_listed = (bool) $validated['is_listed'];
+        $user->save();
+
+        return redirect()->route('dashboard')->with('success', $user->is_listed
+            ? 'Your profile is set to appear on the home page when it is complete.'
+            : 'Your profile was removed from the home page. Direct links still work.');
+    }
+
+    public function moderateListing(Request $request, User $user): RedirectResponse
+    {
+        Gate::authorize('manage-user-listings');
+        abort_if($user->is($request->user()), 403);
+
+        $validated = $request->validate(['is_hidden_by_admin' => ['required', 'boolean']]);
+        $user->is_hidden_by_admin = (bool) $validated['is_hidden_by_admin'];
+        $user->save();
+
+        return redirect()->route('dashboard')->with('success', $user->is_hidden_by_admin
+            ? 'The profile was removed from the home page. Direct links still work.'
+            : 'The listing restriction was removed. The student can choose whether to appear.');
     }
 
     public function uploadUrl(Request $request, ProfileImages $images): JsonResponse
@@ -84,7 +116,7 @@ class Dashboard extends Controller
             foreach (range(1, 3) as $index) {
                 $slot = $type.'_'.$index;
                 $previewRules['previews.'.$slot] = [
-                    filled($previousPreviews[$slot] ?? null) ? 'nullable' : 'required',
+                    $type === 'mobile' || filled($previousPreviews[$slot] ?? null) ? 'nullable' : 'required',
                     'image',
                     'mimes:jpg,jpeg,png,webp',
                     'max:2048',
@@ -103,12 +135,15 @@ class Dashboard extends Controller
             'name' => ['required', 'string', 'max:255'],
             'block' => ['required', Rule::in(['BSCS-2A'])],
             'bio' => ['nullable', 'string', 'max:2000'],
-            'portfolio_repository_url' => ['required', 'url:http,https', 'max:2048'],
+            'project_description' => ['required', 'string', 'max:2000'],
+            'portfolio_repository_url' => ['required', 'url:https', 'max:2048', 'regex:~\Ahttps://github\.com/[a-zA-Z0-9][a-zA-Z0-9-]{0,38}/[a-zA-Z0-9_.-]+/?\z~i'],
             'portfolio_site_url' => ['required', 'url:http,https', 'max:2048'],
             'profile_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'previews' => ['nullable', 'array:desktop_1,desktop_2,desktop_3,mobile_1,mobile_2,mobile_3'],
             ...$previewRules,
             ...$socialRules,
+        ], [
+            'portfolio_repository_url.regex' => 'Enter a GitHub repository URL, such as https://github.com/user/repository.',
         ])->validate();
 
         $previousPhoto = $user->profile_photo_path;
@@ -155,6 +190,7 @@ class Dashboard extends Controller
                     'name' => $validated['name'],
                     'block' => $validated['block'],
                     'bio' => $validated['bio'] ?? null,
+                    'project_description' => $validated['project_description'],
                     'portfolio_repository_url' => $validated['portfolio_repository_url'],
                     'portfolio_site_url' => $validated['portfolio_site_url'],
                     'profile_photo_path' => $newPhoto ?? $user->profile_photo_path,

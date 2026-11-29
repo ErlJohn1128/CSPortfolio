@@ -340,4 +340,3 @@ if (document.readyState === 'loading') {
 } else {
     initializeImageCropping();
 }
-document.addEventListener('livewire:navigated', initializeImageCropping);

@@ -19,10 +19,13 @@ use Illuminate\Support\Str;
  * @property string|null $program
  * @property string|null $block
  * @property string|null $bio
+ * @property string|null $project_description
  * @property string|null $profile_photo_path
  * @property array<string, string>|null $preview_images
  * @property string|null $portfolio_repository_url
  * @property string|null $portfolio_site_url
+ * @property bool $is_listed
+ * @property bool $is_hidden_by_admin
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string $password
@@ -33,7 +36,7 @@ use Illuminate\Support\Str;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'program', 'block', 'bio', 'profile_photo_path', 'preview_images', 'portfolio_repository_url', 'portfolio_site_url'])]
+#[Fillable(['name', 'email', 'password', 'program', 'block', 'bio', 'project_description', 'profile_photo_path', 'preview_images', 'portfolio_repository_url', 'portfolio_site_url'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -51,12 +54,20 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'preview_images' => 'array',
+            'is_listed' => 'boolean',
+            'is_hidden_by_admin' => 'boolean',
         ];
     }
 
     public function socials(): HasMany
     {
         return $this->hasMany(Social::class);
+    }
+
+    /** @return HasMany<Project, $this> */
+    public function projects(): HasMany
+    {
+        return $this->hasMany(Project::class);
     }
 
     /**

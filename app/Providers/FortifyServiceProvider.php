@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -35,6 +36,7 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureActions(): void
     {
+        Fortify::createUsersUsing(CreateNewUser::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
     }
 
@@ -43,10 +45,11 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureViews(): void
     {
-        Fortify::loginView(fn () => view('livewire.auth.login'));
-        Fortify::verifyEmailView(fn () => view('livewire.auth.verify-email'));
-        Fortify::resetPasswordView(fn () => view('livewire.auth.reset-password'));
-        Fortify::requestPasswordResetLinkView(fn () => view('livewire.auth.forgot-password'));
+        Fortify::loginView(fn () => view('auth.auth', ['page' => 'login']));
+        Fortify::registerView(fn () => view('auth.auth', ['page' => 'register']));
+        Fortify::verifyEmailView(fn () => view('auth.auth', ['page' => 'verify']));
+        Fortify::resetPasswordView(fn () => view('auth.auth', ['page' => 'reset']));
+        Fortify::requestPasswordResetLinkView(fn () => view('auth.auth', ['page' => 'forgot']));
     }
 
     /**

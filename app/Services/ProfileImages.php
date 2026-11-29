@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use RuntimeException;
+use Throwable;
 
 class ProfileImages
 {
@@ -28,7 +29,7 @@ class ProfileImages
 
     public function url(string $path): string
     {
-        if (! $this->usesDirectUploads()) {
+        if (! $this->usesDirectUploads() && (! config('filesystems.profile_image_supabase_fallback') || Storage::disk('public')->exists($path))) {
             return asset('storage/'.$path);
         }
 
@@ -129,6 +130,20 @@ class ProfileImages
         $this->client()->deleteObject(['Bucket' => config('filesystems.disks.s3.bucket'), 'Key' => $path]);
 
         return true;
+    }
+
+    /** @param array<string> $paths */
+    public function deleteMany(array $paths): void
+    {
+        foreach ($paths as $path) {
+            try {
+                if (! $this->delete($path)) {
+                    Log::warning('Failed to delete image.', ['path' => $path]);
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
     }
 
     private function uploadBucket(): string

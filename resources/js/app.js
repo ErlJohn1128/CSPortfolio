@@ -16,6 +16,30 @@ window.changeSlide = function (button, direction) {
 const modeToggle = document.getElementById('mode-toggle');
 const htmlElement = document.documentElement;
 
+function applyAppearance(theme) {
+    htmlElement.classList.toggle('dark', theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches));
+    localStorage.setItem('flux.appearance', theme);
+}
+
+const appearance = document.querySelector('[data-appearance]');
+if (appearance) {
+    appearance.value = localStorage.getItem('flux.appearance') || 'system';
+    appearance.addEventListener('change', () => applyAppearance(appearance.value));
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if ((localStorage.getItem('flux.appearance') || 'system') === 'system') {
+        applyAppearance('system');
+    }
+});
+
+document.querySelectorAll('[data-show-password]').forEach((toggle) => {
+    toggle.addEventListener('change', () => {
+        toggle.closest('form').querySelectorAll('input[name="current_password"], input[name="password"], input[name="password_confirmation"]').forEach((input) => {
+            input.type = toggle.checked ? 'text' : 'password';
+        });
+    });
+});
+
 if (modeToggle) {
     modeToggle.checked = htmlElement.classList.contains('dark');
 
@@ -27,8 +51,7 @@ if (modeToggle) {
         htmlElement.style.setProperty('--theme-toggle-y', `${toggleBounds.top + toggleBounds.height / 2}px`);
 
         const applyTheme = () => {
-            htmlElement.classList.toggle('dark', isDark);
-            localStorage.setItem('flux.appearance', isDark ? 'dark' : 'light');
+            applyAppearance(isDark ? 'dark' : 'light');
         };
 
         if (document.startViewTransition) {
