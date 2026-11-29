@@ -98,7 +98,7 @@
                             @endphp
                             <div data-carousel class="relative flex aspect-video items-center justify-center bg-zinc-100 dark:bg-zinc-900">
                                 @forelse ($desktopPreviews as $index)
-                                    <img src="{{ $profileImages->url($previews['desktop_'.$index]) }}" alt="Desktop preview {{ $index }} for {{ $student->name }}" @class(['carousel-slide aspect-video w-full object-cover', 'hidden' => ! $loop->first]) />
+                                    <img src="{{ $profileImages->url($previews['desktop_'.$index]) }}" alt="Desktop preview {{ $index }} for {{ $student->name }}" loading="lazy" decoding="async" @class(['carousel-slide aspect-video w-full object-cover', 'hidden' => ! $loop->first]) />
                                 @empty
                                     <p class="text-sm text-zinc-600 dark:text-zinc-400">Portfolio previews not provided yet.</p>
                                 @endforelse
@@ -116,7 +116,7 @@
                             <div class="flex px-6 gap-4">
                                 <div aria-hidden="true" class="relative z-10 -mt-5 flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-white bg-slate-200 text-xl font-semibold dark:border-[#111111] dark:bg-zinc-800 sm:h-24 sm:w-24">
                                     @if ($student->profile_photo_path)
-                                        <img src="{{ $profileImages->url($student->profile_photo_path) }}" alt="Profile photo" class="h-full w-full rounded-full object-cover" />
+                                        <img src="{{ $profileImages->url($student->profile_photo_path) }}" alt="Profile photo" loading="lazy" decoding="async" class="h-full w-full rounded-full object-cover" />
                                     @else
                                         {{ $student->initials() }}
                                     @endif
@@ -183,18 +183,6 @@
             </main>
         </div>
 
-        <footer class="w-full border-t border-zinc-200 px-6 py-4 text-sm text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
-            <div class="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div><p>&copy; {{ date('Y') }} CSPortfolio</p><p>Terms & Conditions</p></div>
-                <p>Made by
-                    @if (filled(config('app.portfolio_owner_id')))
-                        <a href="{{ route('profile.student', config('app.portfolio_owner_id')) }}" class="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">Earl John Bozar</a>
-                    @else
-                        Earl John Bozar
-                    @endif
-                </p>
-            </div>
-        </footer>
         @if (Route::has('register'))
             <div class="h-14.5 hidden lg:block"></div>
         @endif

@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Social;
 use App\Models\User;
+use App\Services\ListedProfiles;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -32,6 +34,11 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('manage-user-listings', fn (User $user): bool => filled(config('app.portfolio_owner_id'))
             && (string) $user->getKey() === (string) config('app.portfolio_owner_id'));
+
+        foreach ([User::class, Social::class] as $model) {
+            $model::saved(fn () => ListedProfiles::invalidate());
+            $model::deleted(fn () => ListedProfiles::invalidate());
+        }
 
         VerifyEmail::createUrlUsing(fn ($user): string => URL::temporarySignedRoute(
             'verification.complete',

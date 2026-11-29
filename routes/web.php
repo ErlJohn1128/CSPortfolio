@@ -3,6 +3,7 @@
 use App\Http\Controllers\Dashboard;
 use App\Http\Middleware\HydrateProfileUploads;
 use App\Models\User;
+use App\Services\ListedProfiles;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -21,7 +22,7 @@ Route::get('/email/verification/complete/{user}/{hash}', function (User $user, s
         ->header('Referrer-Policy', 'no-referrer');
 })->middleware(['signed', 'throttle:6,1'])->name('verification.complete');
 
-Route::get('/', function (Request $request) {
+Route::get('/', function (Request $request, ListedProfiles $profiles) {
     $blocks = ['BSCS-2A' => 'BSCS2A'];
     $filters = $request->validate([
         'search' => ['nullable', 'string', 'max:255'],
@@ -29,19 +30,12 @@ Route::get('/', function (Request $request) {
     ]);
     $search = trim($filters['search'] ?? '');
     $block = array_key_exists('block', $filters) ? $filters['block'] : 'BSCS-2A';
-    $users = User::query()
-        ->select(['id', 'name', 'block', 'bio', 'project_description', 'profile_photo_path', 'preview_images', 'portfolio_repository_url', 'portfolio_site_url'])
-        ->where('is_listed', true)
-        ->where('is_hidden_by_admin', false)
-        ->when($block !== null, fn ($query) => $query->where('block', $block))
-        ->whereNotNull('bio')
-        ->whereNotNull('profile_photo_path')
-        ->whereNotNull('portfolio_repository_url')
-        ->whereNotNull('portfolio_site_url')
-        ->with('socials')
-        ->orderBy('name')
-        ->get()
-        ->filter(function (User $user) use ($search): bool {
+    $users = $profiles->get()
+        ->filter(function (User $user) use ($search, $block): bool {
+            if ($block !== null && $user->block !== $block) {
+                return false;
+            }
+
             if (blank($user->bio) || blank($user->profile_photo_path) || blank($user->portfolio_repository_url) || blank($user->portfolio_site_url)) {
                 return false;
             }
@@ -71,6 +65,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [Dashboard::class, 'index'])->name('dashboard');
     Route::patch('/dashboard/listing', [Dashboard::class, 'updateListing'])->name('dashboard.listing');
     Route::patch('/dashboard/users/{user}/listing', [Dashboard::class, 'moderateListing'])->name('dashboard.users.listing');
+    Route::patch('/dashboard/registration', [Dashboard::class, 'updateRegistration'])->name('dashboard.registration');
+    Route::delete('/dashboard/users/{user}', [Dashboard::class, 'deleteUser'])->middleware('throttle:admin-user-deletion')->name('dashboard.users.delete');
     Route::post('/dashboard/uploads', [Dashboard::class, 'uploadUrl'])->middleware('throttle:30,1')->name('dashboard.upload-url');
     Route::post('/dashboard', [Dashboard::class, 'store'])->middleware(HydrateProfileUploads::class)->name('dashboard.store');
 });

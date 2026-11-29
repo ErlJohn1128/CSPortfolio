@@ -29,16 +29,81 @@ class Dashboard extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
+        $isAdministrator = $user->can('manage-user-listings');
+        $registrationOpen = $isAdministrator
+            ? DB::table('site_settings')->where('id', 1)->value('registration_open')
+            : null;
+        abort_if($isAdministrator && $registrationOpen === null, 500, 'Registration settings are missing.');
 
         return view('dashboard', [
             'user' => $user,
             'socialPlatforms' => self::SOCIAL_PLATFORMS,
             'socials' => $user->socials()->pluck('url', 'platform')->all(),
-            'managedUsers' => $user->can('manage-user-listings')
+            'managedUsers' => $isAdministrator
                 ? User::query()->select(['id', 'name', 'email', 'bio', 'is_listed', 'is_hidden_by_admin'])
                     ->where('id', '!=', $user->getKey())->orderBy('name')->get()
                 : null,
+            'registrationOpen' => $registrationOpen,
         ]);
+    }
+
+    public function updateRegistration(Request $request): RedirectResponse
+    {
+        Gate::authorize('manage-user-listings');
+        $validated = $request->validate(['registration_open' => ['required', 'boolean']]);
+        $updated = DB::table('site_settings')->where('id', 1)->update([
+            'registration_open' => (bool) $validated['registration_open'],
+        ]);
+        abort_if($updated === 0 && ! DB::table('site_settings')->where('id', 1)->exists(), 500, 'Registration settings are missing.');
+
+        return redirect()->route('dashboard')->with('success', $validated['registration_open']
+            ? 'Registration is open. Anyone can register.'
+            : 'Registration is closed. Existing users can still log in.');
+    }
+
+    public function deleteUser(Request $request, User $user, ProfileImages $images): RedirectResponse
+    {
+        Gate::authorize('manage-user-listings');
+        abort_if($user->is($request->user()), 403);
+        $request->validate([
+            'password' => ['required', 'current_password'],
+            'confirmation' => ['required', 'in:DELETE'],
+        ]);
+
+        $paths = array_filter([
+            $user->profile_photo_path,
+            ...array_values($user->preview_images ?? []),
+        ]);
+        foreach ($user->projects as $project) {
+            array_push($paths, ...array_values($project->preview_images ?? []));
+        }
+
+        DB::transaction(function () use ($user): void {
+            DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+            $user->delete();
+        });
+
+        $cleanupFailed = false;
+        foreach (array_unique($paths) as $path) {
+            try {
+                if (! $images->delete($path)) {
+                    Log::warning('Failed to delete image for deleted user.', ['path' => $path]);
+                    $cleanupFailed = true;
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+                $cleanupFailed = true;
+            }
+        }
+
+        if ($paths !== [] && config('filesystems.profile_storage') === 'local' && config('filesystems.profile_image_supabase_fallback')) {
+            $cleanupFailed = true;
+            Log::warning('Deleted user may have images in the read-only Supabase fallback.', ['user_id' => $user->getKey()]);
+        }
+
+        return redirect()->route('dashboard')->with($cleanupFailed ? 'warning' : 'success', $cleanupFailed
+            ? 'The account was deleted, but some images could not be removed. Check the application logs and storage.'
+            : 'The account and its project information were permanently deleted.');
     }
 
     public function updateListing(Request $request): RedirectResponse

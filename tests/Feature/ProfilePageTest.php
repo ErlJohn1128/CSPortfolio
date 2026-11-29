@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 function completeStudentProfile(): array
 {
@@ -20,6 +22,41 @@ function completeStudentProfile(): array
         ],
     ];
 }
+
+test('homepage profile data is cached and invalidated when a listing changes', function () {
+    $student = User::factory()->create([...completeStudentProfile(), 'name' => 'Cached Student']);
+    $this->get(route('home'))->assertSee('Cached Student');
+
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    $this->get(route('home'))->assertSee('Cached Student');
+    $queries = collect(DB::getQueryLog())->pluck('query')->implode(' ');
+    DB::disableQueryLog();
+    expect($queries)->not->toContain('from "users"')->not->toContain('from "socials"');
+
+    $this->actingAs($student)->patch(route('dashboard.listing'), ['is_listed' => '0'])->assertRedirect();
+    $this->get(route('home'))->assertDontSee('Cached Student');
+});
+
+test('homepage caching works with the database cache store and updates after deletion', function () {
+    config(['cache.default' => 'database']);
+    $student = User::factory()->create([...completeStudentProfile(), 'name' => 'Database Cached Student']);
+    $student->socials()->create(['platform' => 'github', 'url' => 'https://github.com/cached-student']);
+    $this->get(route('home'))->assertSee('Database Cached Student')->assertSee('https://github.com/cached-student');
+    $this->get(route('home'))->assertSee('Database Cached Student')->assertSee('https://github.com/cached-student');
+    $student->delete();
+    $this->get(route('home'))->assertDontSee('Database Cached Student');
+});
+
+test('a lost cache version cannot restore an outdated listing', function () {
+    $student = User::factory()->create([...completeStudentProfile(), 'name' => 'Hidden Student']);
+    $this->get(route('home'))->assertSee('Hidden Student');
+    $student->is_listed = false;
+    $student->save();
+    Cache::forget('listed-profiles-version');
+
+    $this->get(route('home'))->assertDontSee('Hidden Student');
+});
 
 test('students can remove and restore their homepage listing without disabling direct links', function () {
     $student = User::factory()->create([...completeStudentProfile(), 'name' => 'Listing Owner']);

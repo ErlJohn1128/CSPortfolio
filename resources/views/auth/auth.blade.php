@@ -47,6 +47,9 @@
                         @csrf
                         <button type="submit" data-test="logout-button" class="text-sm underline">{{ __('Log out') }}</button>
                     </form>
+                @elseif ($page === 'register' && ($registrationClosed ?? false))
+                    <p role="status" class="mt-6 text-sm text-amber-700 dark:text-amber-300">{{ __('Registration is currently closed. Please contact the administrator.') }}</p>
+                    <p class="mt-5 text-center text-sm">{{ __('Already have an account?') }} <a href="{{ route('login') }}" class="underline">{{ __('Log in') }}</a></p>
                 @else
                     <form method="POST" action="{{ match ($page) { 'login' => route('login.store'), 'register' => route('register.store'), 'forgot' => route('password.email'), 'reset' => route('password.update') } }}" class="mt-6 flex flex-col gap-5">
                         @csrf

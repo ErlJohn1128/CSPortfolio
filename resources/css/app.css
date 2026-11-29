@@ -52,6 +52,18 @@
 } */
 
 @layer components {
+  dialog {
+    @apply max-w-sm;
+  }
+
+  dialog::backdrop {
+    @apply bg-black/50;
+  }
+
+  dialog[open] {
+    @apply animate-in fade-in-0 zoom-in-95 duration-200;
+  }
+
   @media (forced-colors: none) {
     .crop-range {
       --crop-fill: #404040;

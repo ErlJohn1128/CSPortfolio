@@ -18,6 +18,13 @@
                 </p>
             @endif
 
+            @if (session('warning'))
+                <p role="alert" class="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">{{ session('warning') }}</p>
+            @endif
+            @if ($errors->has('confirmation') || $errors->has('password'))
+                <p role="alert" class="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">{{ $errors->first('confirmation') ?: $errors->first('password') }}</p>
+            @endif
+
             <div role="note" class="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
                 If your password was provided to you or is based on your name, change it to a unique password.
                 <a href="{{ route('security.edit') }}" class="font-semibold underline underline-offset-2">Change password</a>
@@ -50,6 +57,16 @@
                         <h2 class="text-base font-semibold">Manage user listings</h2>
                         <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Hide or restore listings without deleting accounts. Direct profile links still work.</p>
                     </div>
+                    <div class="rounded-md border border-zinc-200 p-4 dark:border-zinc-700">
+                        <h3 class="font-semibold">Registration: {{ $registrationOpen ? 'Open' : 'Closed' }}</h3>
+                        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">When open, anyone can register. Closing registration does not affect existing accounts.</p>
+                        <form method="POST" action="{{ route('dashboard.registration') }}" class="mt-3">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="registration_open" value="{{ $registrationOpen ? '0' : '1' }}">
+                            <button type="submit" class="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">{{ $registrationOpen ? 'Close registration' : 'Open registration' }}</button>
+                        </form>
+                    </div>
                     @forelse ($managedUsers as $managedUser)
                         <div class="flex flex-col gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800 sm:flex-row sm:items-center sm:justify-between">
                             <div class="min-w-0">
@@ -62,7 +79,8 @@
                                     <a href="{{ route('profile.student', $managedUser) }}" class="mt-1 inline-block text-sm underline underline-offset-2">View profile</a>
                                 @endif
                             </div>
-                            <form method="POST" action="{{ route('dashboard.users.listing', $managedUser) }}" class="shrink-0">
+                            <div class="flex shrink-0 flex-col gap-2">
+                            <form method="POST" action="{{ route('dashboard.users.listing', $managedUser) }}">
                                 @csrf
                                 @method('PATCH')
                                 <input type="hidden" name="is_hidden_by_admin" value="{{ $managedUser->is_hidden_by_admin ? '0' : '1' }}">
@@ -70,6 +88,40 @@
                                     {{ $managedUser->is_hidden_by_admin ? 'Restore listing' : 'Hide listing' }}
                                 </button>
                             </form>
+                            <button type="button" class="text-sm text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300" onclick="document.getElementById('delete-modal-{{ $managedUser->id }}').showModal();">Delete account</button>
+                            
+                            <dialog id="delete-modal-{{ $managedUser->id }}" class="rounded-lg border border-zinc-200 shadow-lg backdrop:bg-black/50 dark:border-zinc-700 dark:bg-zinc-900">
+                                <div class="p-6">
+                                    <h2 class="text-lg font-semibold text-red-700 dark:text-red-400">Delete account?</h2>
+                                    <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">This action is permanent and will remove:</p>
+                                    <ul class="mt-2 list-inside list-disc text-sm text-zinc-600 dark:text-zinc-400">
+                                        <li>{{ $managedUser->name }}'s account</li>
+                                        <li>Project information</li>
+                                        <li>Saved images</li>
+                                    </ul>
+                                    
+                                    <form method="POST" action="{{ route('dashboard.users.delete', $managedUser) }}" class="mt-6 flex flex-col gap-3">
+                                        @csrf
+                                        @method('DELETE')
+                                        
+                                        <div class="flex flex-col gap-2">
+                                            <label class="text-xs font-medium">Your password</label>
+                                            <input type="password" name="password" autocomplete="current-password" required class="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950">
+                                        </div>
+                                        
+                                        <div class="flex flex-col gap-2">
+                                            <label class="text-xs font-medium">Type <code class="rounded bg-zinc-100 px-1 font-mono dark:bg-zinc-800">DELETE</code> to confirm</label>
+                                            <input type="text" name="confirmation" pattern="DELETE" required class="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950">
+                                        </div>
+                                        
+                                        <div class="mt-4 flex gap-2">
+                                            <button type="submit" class="flex-1 rounded-md bg-red-700 px-3 py-2 text-sm font-medium text-white hover:bg-red-800">Permanently delete</button>
+                                            <button type="button" class="flex-1 rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800" onclick="document.getElementById('delete-modal-{{ $managedUser->id }}').close();">Cancel</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </dialog>
+                            </div>
                         </div>
                     @empty
                         <p class="text-sm text-zinc-600 dark:text-zinc-400">No other users yet.</p>

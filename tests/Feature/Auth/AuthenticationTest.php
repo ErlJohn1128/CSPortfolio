@@ -61,6 +61,35 @@ test('registration validates input and case insensitive email uniqueness', funct
     $this->assertGuest();
 });
 
+test('closing registration blocks the form and direct submissions without affecting login', function () {
+    $owner = User::factory()->create();
+    config(['app.portfolio_owner_id' => $owner->id]);
+    $this->actingAs($owner)->patch(route('dashboard.registration'), ['registration_open' => '0'])->assertRedirect();
+    $this->post(route('logout'));
+
+    $this->get(route('register'))->assertOk()->assertSee('Registration is currently closed')->assertDontSee('name="password"', false);
+    $this->post(route('register.store'), [
+        'name' => 'New Student', 'email' => 'new@example.com', 'password' => 'password', 'password_confirmation' => 'password',
+    ])->assertForbidden();
+    expect(User::where('email', 'new@example.com')->exists())->toBeFalse();
+    $this->post(route('login.store'), ['email' => $owner->email, 'password' => 'password'])->assertRedirect();
+    $this->patch(route('dashboard.registration'), ['registration_open' => '1'])->assertRedirect();
+    $this->post(route('logout'));
+    $this->get(route('register'))->assertOk()->assertSee('name="password"', false);
+    $this->post(route('register.store'), [
+        'name' => 'New Student', 'email' => 'new@example.com', 'password' => 'password', 'password_confirmation' => 'password',
+    ])->assertSessionHasNoErrors();
+    expect(User::where('email', 'new@example.com')->exists())->toBeTrue();
+});
+
+test('registration submissions are rate limited by ip', function () {
+    for ($attempt = 0; $attempt < 5; $attempt++) {
+        $this->post(route('register.store'), ['email' => "student{$attempt}@example.com"])->assertInvalid();
+    }
+
+    $this->post(route('register.store'), ['email' => 'another@example.com'])->assertTooManyRequests();
+});
+
 test('authenticated users can open the landing page and see their profile link', function () {
     $user = User::factory()->create();
 

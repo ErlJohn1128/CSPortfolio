@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\Project;
 use App\Models\User;
 use App\Services\ProfileImages;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Log;
@@ -95,6 +97,62 @@ test('listing administration is disabled when no owner is configured', function 
     $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertDontSee('Manage user listings');
     $this->patch(route('dashboard.users.listing', $other), ['is_hidden_by_admin' => '1'])->assertForbidden();
     expect($other->fresh()->is_hidden_by_admin)->toBeFalse();
+});
+
+test('only the owner can change registration or delete another account', function () {
+    $owner = User::factory()->create();
+    $student = User::factory()->create();
+    config(['app.portfolio_owner_id' => $owner->id]);
+
+    $this->patch(route('dashboard.registration'), ['registration_open' => '0'])->assertRedirect(route('login'));
+    $this->delete(route('dashboard.users.delete', $student), ['password' => 'password', 'confirmation' => 'DELETE'])->assertRedirect(route('login'));
+    $this->actingAs($student)->patch(route('dashboard.registration'), ['registration_open' => '0'])->assertForbidden();
+    $this->delete(route('dashboard.users.delete', $owner), ['password' => 'password', 'confirmation' => 'DELETE'])->assertForbidden();
+    $this->actingAs($owner)->delete(route('dashboard.users.delete', $owner), ['password' => 'password', 'confirmation' => 'DELETE'])->assertForbidden();
+    $this->patch(route('dashboard.registration'), ['registration_open' => 'invalid'])->assertInvalid(['registration_open']);
+    expect(User::whereKey($owner->id)->exists())->toBeTrue();
+});
+
+test('deletion requires the owner password and explicit confirmation and removes user data and images', function () {
+    config(['filesystems.profile_storage' => 'local']);
+    Storage::fake('public');
+    $owner = User::factory()->create();
+    $student = User::factory()->create([
+        'profile_photo_path' => 'profile-pictures/student.png',
+        'preview_images' => ['desktop_1' => 'portfolio-previews/student.png'],
+    ]);
+    $project = Project::factory()->create(['user_id' => $student->id, 'preview_images' => ['desktop_1' => 'project-previews/student.png']]);
+    $student->socials()->create(['platform' => 'github', 'url' => 'https://github.com/student']);
+    DB::table('password_reset_tokens')->insert(['email' => $student->email, 'token' => 'old-token']);
+    foreach (['profile-pictures/student.png', 'portfolio-previews/student.png', 'project-previews/student.png'] as $path) {
+        Storage::disk('public')->put($path, 'image');
+    }
+    config(['app.portfolio_owner_id' => $owner->id]);
+
+    $this->actingAs($owner)->delete(route('dashboard.users.delete', $student), ['password' => 'wrong', 'confirmation' => 'DELETE'])->assertInvalid(['password']);
+    $this->delete(route('dashboard.users.delete', $student), ['password' => 'password', 'confirmation' => 'no'])->assertInvalid(['confirmation']);
+    expect(User::whereKey($student->id)->exists())->toBeTrue();
+    $this->delete(route('dashboard.users.delete', $student), ['password' => 'password', 'confirmation' => 'DELETE'])->assertRedirect(route('dashboard'))->assertSessionHas('success');
+    $this->assertDatabaseMissing('users', ['id' => $student->id]);
+    $this->assertDatabaseMissing('projects', ['id' => $project->id]);
+    $this->assertDatabaseMissing('socials', ['user_id' => $student->id]);
+    $this->assertDatabaseMissing('password_reset_tokens', ['email' => $student->email]);
+    foreach (['profile-pictures/student.png', 'portfolio-previews/student.png', 'project-previews/student.png'] as $path) {
+        Storage::disk('public')->assertMissing($path);
+    }
+});
+
+test('a failed image cleanup is reported after account deletion', function () {
+    $owner = User::factory()->create();
+    $student = User::factory()->create(['profile_photo_path' => 'profile-pictures/student.png']);
+    config(['app.portfolio_owner_id' => $owner->id]);
+    $this->mock(ProfileImages::class, function (MockInterface $mock): void {
+        $mock->shouldReceive('delete')->once()->andReturn(false);
+    });
+
+    $this->actingAs($owner)->delete(route('dashboard.users.delete', $student), ['password' => 'password', 'confirmation' => 'DELETE'])
+        ->assertRedirect()->assertSessionHas('warning');
+    $this->assertDatabaseMissing('users', ['id' => $student->id]);
 });
 
 test('an administrator can hide and restore listings without overriding the student choice', function () {
