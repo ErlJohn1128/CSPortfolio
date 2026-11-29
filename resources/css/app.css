@@ -53,15 +53,11 @@
 
 @layer components {
   dialog {
-    @apply max-w-sm;
+    @apply max-w-sm rounded-lg border border-zinc-200 shadow-lg dark:border-zinc-700 dark:bg-zinc-900;
   }
 
   dialog::backdrop {
-    @apply bg-black/50;
-  }
-
-  dialog[open] {
-    @apply animate-in fade-in-0 zoom-in-95 duration-200;
+    background-color: rgba(0, 0, 0, 0.5);
   }
 
   @media (forced-colors: none) {

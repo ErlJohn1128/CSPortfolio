@@ -70,7 +70,7 @@
                     @forelse ($managedUsers as $managedUser)
                         <div class="flex flex-col gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800 sm:flex-row sm:items-center sm:justify-between">
                             <div class="min-w-0">
-                                <p class="break-words font-medium">{{ $managedUser->name }}</p>
+                                <p class="wrap-break-word font-medium">{{ $managedUser->name }}</p>
                                 <p class="break-all text-sm text-zinc-600 dark:text-zinc-400">{{ $managedUser->email }}</p>
                                 <p class="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
                                     {{ $managedUser->is_hidden_by_admin ? 'Hidden by administrator' : ($managedUser->is_listed ? 'Student allows listing' : 'Unlisted by student') }}
@@ -90,7 +90,7 @@
                             </form>
                             <button type="button" class="text-sm text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300" onclick="document.getElementById('delete-modal-{{ $managedUser->id }}').showModal();">Delete account</button>
                             
-                            <dialog id="delete-modal-{{ $managedUser->id }}" class="rounded-lg border border-zinc-200 shadow-lg backdrop:bg-black/50 dark:border-zinc-700 dark:bg-zinc-900">
+                            <dialog id="delete-modal-{{ $managedUser->id }}" class="rounded-lg border border-zinc-200 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
                                 <div class="p-6">
                                     <h2 class="text-lg font-semibold text-red-700 dark:text-red-400">Delete account?</h2>
                                     <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">This action is permanent and will remove:</p>
