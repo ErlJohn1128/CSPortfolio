@@ -22,6 +22,7 @@ Route::get('/email/verification/complete/{user}/{hash}', function (User $user, s
         ->header('Referrer-Policy', 'no-referrer');
 })->middleware(['signed', 'throttle:6,1'])->name('verification.complete');
 
+// Get Landing Page
 Route::get('/', function (Request $request, ListedProfiles $profiles) {
     $blocks = ['BSCS-2A' => 'BSCS2A'];
     $filters = $request->validate([
@@ -45,7 +46,8 @@ Route::get('/', function (Request $request, ListedProfiles $profiles) {
 
     return view('landing-page', compact('users', 'search', 'block', 'blocks'));
 })->name('home');
-Route::view('/profile', 'profile')->name('profile.show');
+
+// Get specific profile
 Route::get('/profile/{user}', function (User $user) {
     abort_if(blank($user->bio), 404);
 

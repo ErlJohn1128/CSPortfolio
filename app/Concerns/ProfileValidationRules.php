@@ -19,6 +19,9 @@ trait ProfileValidationRules
         return [
             'name' => $this->nameRules(),
             'email' => $this->emailRules($userId),
+            'bio' => $this->bioRules(),
+            'program' => $this->programRules(),
+            'project_description' => $this->projectDescriptionRules(),
         ];
     }
 
@@ -48,5 +51,35 @@ trait ProfileValidationRules
                 ? Rule::unique(User::class)
                 : Rule::unique(User::class)->ignore($userId),
         ];
+    }
+
+    /**
+     * Get the validation rules used to validate user bio.
+     *
+     * @return array<int, ValidationRule|string>
+     */
+    protected function bioRules(): array
+    {
+        return ['nullable', 'string', 'max:500'];
+    }
+
+    /**
+     * Get the validation rules used to validate user program.
+     *
+     * @return array<int, ValidationRule|string>
+     */
+    protected function programRules(): array
+    {
+        return ['nullable', 'string', 'max:100'];
+    }
+
+    /**
+     * Get the validation rules used to validate user project description.
+     *
+     * @return array<int, ValidationRule|string>
+     */
+    protected function projectDescriptionRules(): array
+    {
+        return ['nullable', 'string', 'max:1000'];
     }
 }

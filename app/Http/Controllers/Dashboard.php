@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Concerns\ProjectValidationRules;
 use App\Models\User;
 use App\Services\ProfileImages;
 use Illuminate\Http\JsonResponse;
@@ -18,6 +19,8 @@ use Throwable;
 
 class Dashboard extends Controller
 {
+    use ProjectValidationRules;
+
     private const SOCIAL_PLATFORMS = [
         'linkedin' => 'LinkedIn',
         'github' => 'GitHub',
@@ -30,9 +33,9 @@ class Dashboard extends Controller
     {
         $user = $request->user();
         $isAdministrator = $user->can('manage-user-listings');
-        $registrationOpen = $isAdministrator
-            ? DB::table('site_settings')->where('id', 1)->value('registration_open')
-            : null;
+
+        $registrationOpen = $isAdministrator ? DB::table('site_settings')->where('id', 1)->value('registration_open') : null;
+        
         abort_if($isAdministrator && $registrationOpen === null, 500, 'Registration settings are missing.');
 
         return view('dashboard', [
