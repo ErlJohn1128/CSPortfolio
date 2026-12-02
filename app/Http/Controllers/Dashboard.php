@@ -72,7 +72,6 @@ class Dashboard extends Controller
 
         $paths = array_filter([
             $user->profile_photo_path,
-            ...array_values($user->preview_images ?? []),
         ]);
         foreach ($user->projects as $project) {
             array_push($paths, ...array_values($project->preview_images ?? []));
@@ -137,7 +136,7 @@ class Dashboard extends Controller
         abort_unless($images->usesDirectUploads(), 404);
 
         $validated = $request->validate([
-            'slot' => ['required', Rule::in(['profile_photo', 'desktop_1', 'desktop_2', 'desktop_3', 'mobile_1', 'mobile_2', 'mobile_3'])],
+            'slot' => ['required', Rule::in(['profile_photo'])],
             'mime' => ['required', Rule::in(['image/jpeg', 'image/png', 'image/webp'])],
         ]);
 
@@ -171,23 +170,9 @@ class Dashboard extends Controller
         $user = $request->user();
         abort_if($user === null, 403);
 
-        $previousPreviews = $user->preview_images ?? [];
         $socialRules = [
             'socials' => ['required', 'array:'.implode(',', array_keys(self::SOCIAL_PLATFORMS))],
         ];
-        $previewRules = [];
-
-        foreach (['desktop', 'mobile'] as $type) {
-            foreach (range(1, 3) as $index) {
-                $slot = $type.'_'.$index;
-                $previewRules['previews.'.$slot] = [
-                    $type === 'mobile' || filled($previousPreviews[$slot] ?? null) ? 'nullable' : 'required',
-                    'image',
-                    'mimes:jpg,jpeg,png,webp',
-                    'max:2048',
-                ];
-            }
-        }
 
         foreach (array_keys(self::SOCIAL_PLATFORMS) as $platform) {
             $socialRules['socials.'.$platform] = $platform === 'email'
@@ -204,8 +189,6 @@ class Dashboard extends Controller
             'portfolio_repository_url' => ['required', 'url:https', 'max:2048', 'regex:~\Ahttps://github\.com/[a-zA-Z0-9][a-zA-Z0-9-]{0,38}/[a-zA-Z0-9_.-]+/?\z~i'],
             'portfolio_site_url' => ['required', 'url:http,https', 'max:2048'],
             'profile_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'previews' => ['nullable', 'array:desktop_1,desktop_2,desktop_3,mobile_1,mobile_2,mobile_3'],
-            ...$previewRules,
             ...$socialRules,
         ], [
             'portfolio_repository_url.regex' => 'Enter a GitHub repository URL, such as https://github.com/user/repository.',
@@ -213,7 +196,6 @@ class Dashboard extends Controller
 
         $previousPhoto = $user->profile_photo_path;
         $newPhoto = null;
-        $previews = $previousPreviews;
         $newFiles = [];
         $replacedFiles = [];
 
@@ -229,28 +211,7 @@ class Dashboard extends Controller
                 }
             }
 
-            foreach (['desktop', 'mobile'] as $type) {
-                foreach (range(1, 3) as $index) {
-                    $slot = $type.'_'.$index;
-                    $file = $stagedFiles['previews'][$slot] ?? $request->file('previews.'.$slot);
-
-                    if ($file === null) {
-                        continue;
-                    }
-
-                    $path = $images->store($file, 'portfolio-previews');
-
-                    $newFiles[] = $path;
-
-                    if (filled($previousPreviews[$slot] ?? null)) {
-                        $replacedFiles[] = $previousPreviews[$slot];
-                    }
-
-                    $previews[$slot] = $path;
-                }
-            }
-
-            DB::transaction(function () use ($user, $validated, $newPhoto, $previews): void {
+            DB::transaction(function () use ($user, $validated, $newPhoto): void {
                 $user->update([
                     'name' => $validated['name'],
                     'block' => $validated['block'],
@@ -259,7 +220,6 @@ class Dashboard extends Controller
                     'portfolio_repository_url' => $validated['portfolio_repository_url'],
                     'portfolio_site_url' => $validated['portfolio_site_url'],
                     'profile_photo_path' => $newPhoto ?? $user->profile_photo_path,
-                    'preview_images' => $previews,
                 ]);
 
                 foreach (array_keys(self::SOCIAL_PLATFORMS) as $platform) {

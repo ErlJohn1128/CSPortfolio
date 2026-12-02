@@ -40,12 +40,6 @@ Route::get('/', function (Request $request, ListedProfiles $profiles) {
                 return false;
             }
 
-            foreach (range(1, 3) as $index) {
-                if (blank($user->preview_images['desktop_'.$index] ?? null)) {
-                    return false;
-                }
-            }
-
             return $search === '' || Str::contains(mb_strtolower($user->name.' '.$user->block.' '.$user->bio), mb_strtolower($search));
         });
 

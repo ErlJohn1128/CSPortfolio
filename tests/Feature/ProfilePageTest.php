@@ -12,14 +12,6 @@ function completeStudentProfile(): array
         'profile_photo_path' => 'profile-pictures/student.png',
         'portfolio_repository_url' => 'https://github.com/student/portfolio',
         'portfolio_site_url' => 'https://student.example.com',
-        'preview_images' => [
-            'desktop_1' => 'portfolio-previews/desktop-1.png',
-            'desktop_2' => 'portfolio-previews/desktop-2.png',
-            'desktop_3' => 'portfolio-previews/desktop-3.png',
-            'mobile_1' => 'portfolio-previews/mobile-1.png',
-            'mobile_2' => 'portfolio-previews/mobile-2.png',
-            'mobile_3' => 'portfolio-previews/mobile-3.png',
-        ],
     ];
 }
 
@@ -148,34 +140,14 @@ test('the home page excludes students without a bio', function () {
         ->assertSee('No complete profiles in this class yet.');
 });
 
-test('profiles without mobile previews appear on the home page and show desktop previews', function () {
+test('the home page requires every profile detail', function (string $missing) {
     $profile = completeStudentProfile();
-    unset($profile['preview_images']['mobile_1'], $profile['preview_images']['mobile_2'], $profile['preview_images']['mobile_3']);
-    $student = User::factory()->create([...$profile, 'name' => 'Desktop Only']);
-
-    $this->get(route('home'))
-        ->assertOk()
-        ->assertSee('Desktop Only')
-        ->assertSee(asset('storage/portfolio-previews/desktop-2.png'));
-    $this->get(route('profile.student', $student))
-        ->assertOk()
-        ->assertSee(asset('storage/portfolio-previews/desktop-2.png'))
-        ->assertSee('Next portfolio preview');
-});
-
-test('the home page requires every profile detail and preview', function (string $missing) {
-    $profile = completeStudentProfile();
-    if (str_starts_with($missing, 'desktop_') || str_starts_with($missing, 'mobile_')) {
-        unset($profile['preview_images'][$missing]);
-    } else {
-        $profile[$missing] = ' ';
-    }
+    $profile[$missing] = ' ';
 
     User::factory()->create([...$profile, 'name' => 'Incomplete Profile']);
     $this->get(route('home'))->assertDontSee('Incomplete Profile');
 })->with([
     'bio', 'profile_photo_path', 'portfolio_repository_url', 'portfolio_site_url',
-    'desktop_1', 'desktop_2', 'desktop_3',
 ]);
 
 test('search filters complete profiles by name, block or bio regardless of case', function () {

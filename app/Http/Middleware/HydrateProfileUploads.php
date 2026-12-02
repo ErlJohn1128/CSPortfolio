@@ -24,11 +24,13 @@ class HydrateProfileUploads
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $slots = ['profile_photo', 'desktop_1', 'desktop_2', 'desktop_3', 'mobile_1', 'mobile_2', 'mobile_3'];
+        $slots = ['profile_photo'];
+        
         $validated = $request->validate([
             'staged' => ['nullable', 'array:'.implode(',', $slots)],
             'staged.*' => ['required', Rule::in(['1'])],
         ]);
+
         $staged = $validated['staged'] ?? [];
         if ($staged === []) {
             return $next($request);
@@ -43,17 +45,17 @@ class HydrateProfileUploads
         try {
             foreach (array_keys($staged) as $slot) {
                 $upload = $request->session()->get('profile_uploads.'.$slot);
-                $field = $slot === 'profile_photo' ? $slot : 'previews.'.$slot;
                 if (! is_array($upload) || ($upload['user_id'] ?? null) !== $request->user()->getKey() || ($upload['expires_at'] ?? 0) < now()->timestamp) {
-                    throw ValidationException::withMessages([$field => 'The uploaded image has expired. Please select it again.']);
+                    throw ValidationException::withMessages([$slot => 'The uploaded image has expired. Please select it again.']);
                 }
 
                 $temporaryObjects[$slot] = $upload['path'];
-                $contents = $this->images->downloadTemporary($upload['path'], $field);
+                $contents = $this->images->downloadTemporary($upload['path'], $slot);
                 $path = tempnam(sys_get_temp_dir(), 'profile-upload-');
                 if ($path === false) {
                     throw new RuntimeException('Unable to create a temporary image file.');
                 }
+
                 $temporaryFiles[] = $path;
                 if (file_put_contents($path, $contents) === false) {
                     throw new RuntimeException('Unable to save a temporary image file.');
@@ -64,12 +66,9 @@ class HydrateProfileUploads
                     'image/png' => 'png',
                     'image/webp' => 'webp',
                 };
+
                 $file = new UploadedFile($path, 'image.'.$extension, $upload['mime'], null, true);
-                if ($slot === 'profile_photo') {
-                    $stagedFiles['profile_photo'] = $file;
-                } else {
-                    $stagedFiles['previews'][$slot] = $file;
-                }
+                $stagedFiles['profile_photo'] = $file;
             }
 
             $request->attributes->set('profile_staged_files', $stagedFiles);
