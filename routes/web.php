@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
+// Verifies User when first time login
 Route::get('/email/verification/complete/{user}/{hash}', function (User $user, string $hash) {
     abort_unless(hash_equals(sha1($user->getEmailForVerification()), $hash), 403);
 

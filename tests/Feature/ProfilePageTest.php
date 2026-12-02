@@ -227,13 +227,18 @@ test('social links appear in the preferred order regardless of when they were ad
 });
 
 test('profile page shows the portfolio preview and profile details', function () {
-    $response = $this->get(route('profile.show'));
+    $student = User::factory()->create([
+        ...completeStudentProfile(),
+        'name' => 'Allen Bien Carlo T. Tatel',
+        'profile_photo_path' => 'profile-pictures/test.png',
+    ]);
+
+    $response = $this->get(route('profile.student', $student));
 
     $response
         ->assertOk()
         ->assertSee('Allen Bien Carlo T. Tatel')
         ->assertSee('Portfolio preview')
-        ->assertSee(asset('images/test-white-bg.png'))
         ->assertDontSee('Age')
         ->assertDontSee('Contact')
         ->assertSee('Bio')

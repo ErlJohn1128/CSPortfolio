@@ -45,7 +45,7 @@
                     <img src="{{ asset('images/bscs2a/small-group-pic-1.jpg') }}" alt="" decoding="async" class="h-auto w-full" />
                 </div>
             </div>
-            <div class="absolute inset-0 bg-gradient-to-b from-white/75 via-white/85 to-white/95 dark:from-[#111111]/75 dark:via-[#111111]/90 dark:to-[#111111]/95"></div>
+            <div class="absolute inset-0 bg-linear-to-b from-white/75 via-white/85 to-white/95 dark:from-[#111111]/75 dark:via-[#111111]/90 dark:to-[#111111]/95"></div>
         </div>
     @endif
     @yield('content')

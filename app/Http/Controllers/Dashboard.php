@@ -35,7 +35,7 @@ class Dashboard extends Controller
         $isAdministrator = $user->can('manage-user-listings');
 
         $registrationOpen = $isAdministrator ? DB::table('site_settings')->where('id', 1)->value('registration_open') : null;
-        
+
         abort_if($isAdministrator && $registrationOpen === null, 500, 'Registration settings are missing.');
 
         return view('dashboard', [

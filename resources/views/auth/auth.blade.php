@@ -12,8 +12,8 @@
 @section('content')
 <div class="flex min-h-screen flex-col lg:grid lg:grid-cols-2">
     <aside class="bg-zinc-900 px-6 py-7 text-white sm:px-10 lg:flex lg:flex-col lg:justify-between lg:p-12">
-        <a href="{{ route('home') }}" class="flex w-fit items-center gap-2 text-base font-semibold">
-            <img src="{{ asset('images/logo.png') }}" alt="" class="size-12 shrink-0 rounded-lg object-cover">
+        <a href="{{ route('home') }}" class="flex w-fit items-center gap-2 text-sm lg:text-base font-semibold">
+            <img src="{{ asset('images/logo.png') }}" alt="" class="size-8 lg:size-12 shrink-0 rounded-lg object-cover">
             CSPortfolio
         </a>
         <div class="hidden max-w-lg lg:block">
@@ -35,27 +35,33 @@
                         {{ session('status') === 'verification-link-sent' ? (config('mail.default') === 'log' ? __('The verification message was logged, not emailed.') : __('A verification link has been sent to your email address.')) : session('status') }}
                     </p>
                 @endif
+
                 @if ($page === 'verify')
                     @if (config('mail.default') === 'log')
                         <p class="mt-5 text-sm text-amber-700 dark:text-amber-400">{{ __('Email delivery is not configured. Please contact the site administrator.') }}</p>
                     @endif
+
                     <form method="POST" action="{{ route('verification.send') }}" class="mt-6">
                         @csrf
                         <button type="submit" class="w-full rounded-md bg-zinc-900 px-4 py-2 text-white dark:bg-zinc-100 dark:text-zinc-900">{{ __('Send verification email') }}</button>
                     </form>
+
                     <form method="POST" action="{{ route('logout') }}" class="mt-4 text-center">
                         @csrf
                         <button type="submit" data-test="logout-button" class="text-sm underline">{{ __('Log out') }}</button>
                     </form>
+
                 @elseif ($page === 'register' && ($registrationClosed ?? false))
                     <p role="status" class="mt-6 text-sm text-amber-700 dark:text-amber-300">{{ __('Registration is currently closed. Please contact the administrator.') }}</p>
                     <p class="mt-5 text-center text-sm">{{ __('Already have an account?') }} <a href="{{ route('login') }}" class="underline">{{ __('Log in') }}</a></p>
                 @else
                     <form method="POST" action="{{ match ($page) { 'login' => route('login.store'), 'register' => route('register.store'), 'forgot' => route('password.email'), 'reset' => route('password.update') } }}" class="mt-6 flex flex-col gap-5">
                         @csrf
+
                         @if ($page === 'reset')
                             <input type="hidden" name="token" value="{{ request()->route('token') }}">
                         @endif
+
                         @if ($page === 'register')
                             <div class="flex flex-col gap-2">
                                 <label for="name">{{ __('Name') }}</label>
@@ -68,6 +74,7 @@
                             <input id="email" name="email" type="email" value="{{ old('email', $page === 'reset' ? request('email') : '') }}" required autocomplete="email" class="rounded-md border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-950">
                             @error('email') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>
+
                         @if ($page !== 'forgot')
                             <div class="flex flex-col gap-2">
                                 <label for="password">{{ __('Password') }}</label>
@@ -82,10 +89,15 @@
                             @endif
                             <label class="flex items-center gap-2 text-sm"><input type="checkbox" data-show-password> {{ __('Show password') }}</label>
                         @endif
+                        
                         @if ($page === 'login')
-                            <div class="flex items-center justify-between gap-2 text-sm">
-                                <label><input type="checkbox" name="remember" value="1" @checked(old('remember'))> {{ __('Remember me') }}</label>
-                                <a href="{{ route('password.request') }}" class="underline">{{ __('Forgot your password?') }}</a>
+                            <div class="flex items-center justify-between gap-2 text-xs lg:text-sm">
+                                <label><input type="checkbox" name="remember" value="1" @checked(old('remember'))> 
+                                    {{ __('Remember me') }}
+                                </label>
+                                <a href="{{ route('password.request') }}" class="underline">
+                                    {{ __('Forgot your password?') }}
+                                </a>
                             </div>
                         @endif
                         <button type="submit" class="rounded-md bg-zinc-900 px-4 py-2 text-white dark:bg-zinc-100 dark:text-zinc-900">{{ match ($page) { 'login' => __('Log in'), 'register' => __('Create account'), 'forgot' => __('Email password reset link'), 'reset' => __('Reset password') } }}</button>
