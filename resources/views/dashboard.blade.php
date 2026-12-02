@@ -135,7 +135,7 @@
                 <section class="flex flex-col gap-5 rounded-md border border-zinc-200 bg-white p-5 shadow-sm shadow-zinc-950/5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6">
                     <div class="flex flex-col gap-1 border-b border-zinc-100 pb-4 dark:border-zinc-800">
                         <h2 class="text-base font-semibold">Profile</h2>
-                        <p class="text-xs leading-5 text-zinc-600 dark:text-zinc-400">To appear on the home page, add a bio, profile picture, three desktop previews, and both portfolio links. Include a project description when saving your profile.</p>
+                        <p class="text-xs leading-5 text-zinc-600 dark:text-zinc-400">To appear on the home page, add a bio, profile picture, three to six desktop previews, and both portfolio links. Include a project description when saving your profile.</p>
                     </div>
 
                     <div class="flex flex-col gap-2" data-image-crop data-crop-ratio="1:1" data-crop-source="{{ $user->profile_photo_path ? $profileImages->url($user->profile_photo_path) : '' }}">
@@ -249,20 +249,20 @@
                 <section class="flex flex-col gap-5 rounded-md border border-zinc-200 bg-white p-5 shadow-sm shadow-zinc-950/5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6">
                     <div class="flex flex-col gap-1 border-b border-zinc-100 pb-4 dark:border-zinc-800">
                         <h2 class="text-base font-semibold">Portfolio previews</h2>
-                        <p class="text-xs leading-5 text-zinc-600 dark:text-zinc-400">Upload three desktop previews. JPEG, PNG or WebP, up to 2 MB each. Adjust the crop to fit the screen.</p>
+                        <p class="text-xs leading-5 text-zinc-600 dark:text-zinc-400">Upload three to six desktop previews. The first three are required; the last three are optional. JPEG, PNG or WebP, up to 2 MB each. Adjust the crop to fit the screen.</p>
                         <p class="text-xs leading-5 text-zinc-600 dark:text-zinc-400">Leave an existing preview empty to keep it.</p>
                     </div>
 
-                    @foreach (range(1, 3) as $index)
+                    @foreach (range(1, 6) as $index)
                         <fieldset class="min-w-0 rounded-md border border-zinc-200 bg-zinc-50/60 p-4 dark:border-zinc-700 dark:bg-zinc-950/40">
-                            <legend class="px-1 text-sm font-semibold">Preview {{ $index }}</legend>
+                            <legend class="px-1 text-sm font-semibold">Preview {{ $index }}{{ $index <= 3 ? ' (required)' : ' (optional)' }}</legend>
                             @php($slot = 'desktop_'.$index)
                             <div class="flex min-w-0 flex-col gap-2" data-image-crop data-crop-ratio="16:9" data-crop-source="{{ filled($user->preview_images[$slot] ?? null) ? $profileImages->url($user->preview_images[$slot]) : '' }}">
                                 <label for="preview-{{ $slot }}" class="text-sm font-medium">Desktop (16:9)</label>
                                 @if (filled($user->preview_images[$slot] ?? null))
                                     <img data-crop-current src="{{ $profileImages->url($user->preview_images[$slot]) }}" alt="Current desktop preview {{ $index }}" class="aspect-video w-full rounded-md object-cover" />
                                 @endif
-                                <input id="preview-{{ $slot }}" name="previews[{{ $slot }}]" type="file" accept="image/jpeg,image/png,image/webp" @required(blank($user->preview_images[$slot] ?? null)) class="w-full min-w-0 rounded-md border border-zinc-300 bg-white p-1.5 text-xs text-zinc-600 file:mr-3 file:rounded-md file:border-0 file:bg-zinc-100 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-zinc-700 hover:file:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-400 dark:file:bg-zinc-800 dark:file:text-zinc-200 dark:hover:file:bg-zinc-700" />
+                                <input id="preview-{{ $slot }}" name="previews[{{ $slot }}]" type="file" accept="image/jpeg,image/png,image/webp" @required($index <= 3 && blank($user->preview_images[$slot] ?? null)) class="w-full min-w-0 rounded-md border border-zinc-300 bg-white p-1.5 text-xs text-zinc-600 file:mr-3 file:rounded-md file:border-0 file:bg-zinc-100 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-zinc-700 hover:file:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-400 dark:file:bg-zinc-800 dark:file:text-zinc-200 dark:hover:file:bg-zinc-700" />
                                 @php($cropId = 'preview-'.$slot)
                                 <button type="button" data-crop-edit hidden class="w-fit rounded-md border border-zinc-300 px-3 py-1.5 text-xs dark:border-zinc-700">Adjust current crop</button>
                                 <div data-crop-editor hidden class="flex flex-col gap-4 rounded-md border border-zinc-200 p-3 dark:border-zinc-700">

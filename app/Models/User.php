@@ -59,6 +59,7 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
+    /** @return HasMany<Social, $this> */
     public function socials(): HasMany
     {
         return $this->hasMany(Social::class);

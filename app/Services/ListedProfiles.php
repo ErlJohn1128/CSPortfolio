@@ -35,7 +35,7 @@ class ListedProfiles
                     ->with('socials')
                     ->orderBy('name')
                     ->get()
-                    ->map(fn (User $user): array => [
+                    ->map(fn (User $user, int $key): array => [
                         'user' => $user->getAttributes(),
                         'socials' => $user->socials->map(fn (Social $social): array => $social->getAttributes())->all(),
                     ])->all(),

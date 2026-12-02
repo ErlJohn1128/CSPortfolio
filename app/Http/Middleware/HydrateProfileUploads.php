@@ -25,7 +25,7 @@ class HydrateProfileUploads
     public function handle(Request $request, Closure $next): Response
     {
         $slots = ['profile_photo'];
-        
+
         $validated = $request->validate([
             'staged' => ['nullable', 'array:'.implode(',', $slots)],
             'staged.*' => ['required', Rule::in(['1'])],
@@ -46,11 +46,11 @@ class HydrateProfileUploads
             foreach (array_keys($staged) as $slot) {
                 $upload = $request->session()->get('profile_uploads.'.$slot);
                 if (! is_array($upload) || ($upload['user_id'] ?? null) !== $request->user()->getKey() || ($upload['expires_at'] ?? 0) < now()->timestamp) {
-                    throw ValidationException::withMessages([$slot => 'The uploaded image has expired. Please select it again.']);
+                    throw ValidationException::withMessages([(string) $slot => 'The uploaded image has expired. Please select it again.']);
                 }
 
                 $temporaryObjects[$slot] = $upload['path'];
-                $contents = $this->images->downloadTemporary($upload['path'], $slot);
+                $contents = $this->images->downloadTemporary($upload['path'], (string) $slot);
                 $path = tempnam(sys_get_temp_dir(), 'profile-upload-');
                 if ($path === false) {
                     throw new RuntimeException('Unable to create a temporary image file.');
@@ -65,6 +65,7 @@ class HydrateProfileUploads
                     'image/jpeg' => 'jpg',
                     'image/png' => 'png',
                     'image/webp' => 'webp',
+                    default => throw new RuntimeException('Unsupported image MIME type: '.$upload['mime']),
                 };
 
                 $file = new UploadedFile($path, 'image.'.$extension, $upload['mime'], null, true);

@@ -27,6 +27,9 @@ class ProjectFactory extends Factory
                 'desktop_1' => 'project-previews/one.png',
                 'desktop_2' => 'project-previews/two.png',
                 'desktop_3' => 'project-previews/three.png',
+                'desktop_4' => 'project-previews/four.png',
+                'desktop_5' => 'project-previews/five.png',
+                'desktop_6' => 'project-previews/six.png',
             ],
         ];
     }
