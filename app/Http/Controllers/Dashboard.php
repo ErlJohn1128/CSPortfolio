@@ -139,7 +139,7 @@ class Dashboard extends Controller
         abort_unless($images->usesDirectUploads(), 404);
 
         $validated = $request->validate([
-            'slot' => ['required', Rule::in(['profile_photo'])],
+            'slot' => ['required', Rule::in(['profile_photo', 'desktop_1', 'desktop_2', 'desktop_3', 'desktop_4', 'desktop_5', 'desktop_6'])],
             'mime' => ['required', Rule::in(['image/jpeg', 'image/png', 'image/webp'])],
         ]);
 

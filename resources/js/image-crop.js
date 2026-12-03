@@ -277,7 +277,7 @@ function initializeImageCropping() {
                         submit.textContent = `Uploading image ${index + 1} of ${prepared.length}...`;
                         const slot = input.name === 'profile_photo'
                             ? 'profile_photo'
-                            : input.name.match(/^previews\[([a-z]+_[1-3])\]$/)?.[1];
+                            : input.name.match(/^previews\[([a-z]+_[1-6])\]$/)?.[1];
                         if (!slot) {
                             throw new Error('The image could not be uploaded. Please try again.');
                         }
