@@ -24,7 +24,7 @@ class HydrateProfileUploads
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $slots = ['profile_photo'];
+        $slots = ['profile_photo', 'desktop_1', 'desktop_2', 'desktop_3', 'desktop_4', 'desktop_5', 'desktop_6'];
 
         $validated = $request->validate([
             'staged' => ['nullable', 'array:'.implode(',', $slots)],
@@ -69,7 +69,12 @@ class HydrateProfileUploads
                 };
 
                 $file = new UploadedFile($path, 'image.'.$extension, $upload['mime'], null, true);
-                $stagedFiles['profile_photo'] = $file;
+
+                if ($slot === 'profile_photo') {
+                    $stagedFiles['profile_photo'] = $file;
+                } else {
+                    $stagedFiles['previews['.$slot.']'] = $file;
+                }
             }
 
             $request->attributes->set('profile_staged_files', $stagedFiles);

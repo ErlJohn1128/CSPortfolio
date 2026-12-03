@@ -184,7 +184,8 @@ class Dashboard extends Controller
         }
 
         $stagedFiles = $request->attributes->get('profile_staged_files', []);
-        $validated = Validator::make(array_replace_recursive($request->all(), $stagedFiles), [
+
+        $validationRules = [
             'name' => ['required', 'string', 'max:255'],
             'block' => ['required', Rule::in(['BSCS-2A'])],
             'bio' => ['nullable', 'string', 'max:2000'],
@@ -193,7 +194,13 @@ class Dashboard extends Controller
             'portfolio_site_url' => ['required', 'url:http,https', 'max:2048'],
             'profile_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             ...$socialRules,
-        ], [
+        ];
+
+        foreach (['desktop_1', 'desktop_2', 'desktop_3', 'desktop_4', 'desktop_5', 'desktop_6'] as $slot) {
+            $validationRules['previews.'.$slot] = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'];
+        }
+
+        $validated = Validator::make(array_replace_recursive($request->all(), $stagedFiles), $validationRules, [
             'portfolio_repository_url.regex' => 'Enter a GitHub repository URL, such as https://github.com/user/repository.',
         ])->validate();
 
@@ -201,6 +208,7 @@ class Dashboard extends Controller
         $newPhoto = null;
         $newFiles = [];
         $replacedFiles = [];
+        $newPreviews = [];
 
         try {
             $photo = $stagedFiles['profile_photo'] ?? $request->file('profile_photo');
@@ -214,7 +222,23 @@ class Dashboard extends Controller
                 }
             }
 
-            DB::transaction(function () use ($user, $validated, $newPhoto): void {
+            foreach (['desktop_1', 'desktop_2', 'desktop_3', 'desktop_4', 'desktop_5', 'desktop_6'] as $slot) {
+                $preview = $stagedFiles['previews['.$slot.']'] ?? $request->file('previews.'.$slot);
+                if ($preview !== null) {
+                    $previewPath = $images->store($preview, 'preview-pictures');
+                    $newFiles[] = $previewPath;
+                    $newPreviews[$slot] = $previewPath;
+
+                    if (isset($user->preview_images[$slot])) {
+                        $replacedFiles[] = $user->preview_images[$slot];
+                    }
+                }
+            }
+
+            DB::transaction(function () use ($user, $validated, $newPhoto, $newPreviews): void {
+                $currentPreviews = $user->preview_images ?? [];
+                $mergedPreviews = array_merge($currentPreviews, $newPreviews);
+
                 $user->update([
                     'name' => $validated['name'],
                     'block' => $validated['block'],
@@ -223,6 +247,7 @@ class Dashboard extends Controller
                     'portfolio_repository_url' => $validated['portfolio_repository_url'],
                     'portfolio_site_url' => $validated['portfolio_site_url'],
                     'profile_photo_path' => $newPhoto ?? $user->profile_photo_path,
+                    'preview_images' => $mergedPreviews,
                 ]);
 
                 foreach (array_keys(self::SOCIAL_PLATFORMS) as $platform) {
