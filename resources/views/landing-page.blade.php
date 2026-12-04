@@ -94,7 +94,7 @@
                         <div class="relative">
                             @php
                                 $previews = $student->preview_images ?? [];
-                                $desktopPreviews = collect(range(1, 3))->filter(fn ($index) => filled($previews['desktop_'.$index] ?? null));
+                                $desktopPreviews = collect(range(1, 6))->filter(fn ($index) => filled($previews['desktop_'.$index] ?? null));
                             @endphp
                             <div data-carousel class="relative flex aspect-video items-center justify-center bg-zinc-100 dark:bg-zinc-900">
                                 @forelse ($desktopPreviews as $index)
@@ -129,7 +129,7 @@
                                     <p class="text-blue-400 text-xs sm:text-sm">
                                         {{ $student->block ?? 'Block not provided' }}
                                     </p>
-                                    <p class="wrap-break-word text-xs sm:text-sm text-gray-600 italic justify">
+                                    <p class="limit-lines wrap-break-word text-xs sm:text-sm text-gray-600 italic justify">
                                         "{{ $student->bio }}"
                                     </p>
                                 </div>

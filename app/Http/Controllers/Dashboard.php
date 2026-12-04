@@ -170,9 +170,11 @@ class Dashboard extends Controller
 
     public function store(Request $request, ProfileImages $images): RedirectResponse
     {
+        // Checks if user is logged in
         $user = $request->user();
         abort_if($user === null, 403);
 
+        // Validation rules for the social links: only known platforms are allowed, and email must be an email, others a URL
         $socialRules = [
             'socials' => ['required', 'array:'.implode(',', array_keys(self::SOCIAL_PLATFORMS))],
         ];
@@ -183,34 +185,50 @@ class Dashboard extends Controller
                 : ['nullable', 'url', 'max:2048'];
         }
 
+        // Images uploaded directly to the staging bucket, rebuilt as files by the HydrateProfileUploads middleware
         $stagedFiles = $request->attributes->get('profile_staged_files', []);
 
+        // Define validation rules for the core student profile fields
         $validationRules = [
+            // Basic student identity and class block restriction
             'name' => ['required', 'string', 'max:255'],
             'block' => ['required', Rule::in(['BSCS-2A'])],
+
+            // Optional personal bio and mandatory project overview
             'bio' => ['nullable', 'string', 'max:2000'],
             'project_description' => ['required', 'string', 'max:2000'],
+
+            // Must be an HTTPS link pointing strictly to a valid github.com/owner/repo path
             'portfolio_repository_url' => ['required', 'url:https', 'max:2048', 'regex:~\Ahttps://github\.com/[a-zA-Z0-9][a-zA-Z0-9-]{0,38}/[a-zA-Z0-9_.-]+/?\z~i'],
+            
+            // Live deployed site link (allows HTTP or HTTPS)
             'portfolio_site_url' => ['required', 'url:http,https', 'max:2048'],
+
+            // Optional avatar upload (JPG, JPEG, PNG, or WebP, max 2 MB)
             'profile_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+
+            // Merge the dynamically generated social platform rules
             ...$socialRules,
         ];
 
+        // Validate for each image (max 2048 KB or 2MD)
         foreach (['desktop_1', 'desktop_2', 'desktop_3', 'desktop_4', 'desktop_5', 'desktop_6'] as $slot) {
             $validationRules['previews.'.$slot] = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'];
         }
 
+        // Staged files are merged in so they are validated like normal uploads
         $validated = Validator::make(array_replace_recursive($request->all(), $stagedFiles), $validationRules, [
             'portfolio_repository_url.regex' => 'Enter a GitHub repository URL, such as https://github.com/user/repository.',
         ])->validate();
 
         $previousPhoto = $user->profile_photo_path;
         $newPhoto = null;
-        $newFiles = [];
-        $replacedFiles = [];
-        $newPreviews = [];
+        $newFiles = [];      // Paths uploaded in this request, deleted again if saving fails
+        $replacedFiles = []; // Old paths, deleted only after the database update succeeds
+        $newPreviews = [];   // Slot => path for previews uploaded in this request
 
         try {
+            // Profile photo: prefer the staged file, otherwise the normal form upload
             $photo = $stagedFiles['profile_photo'] ?? $request->file('profile_photo');
             if ($photo !== null) {
                 $newPhoto = $images->store($photo, 'profile-pictures');
@@ -222,6 +240,7 @@ class Dashboard extends Controller
                 }
             }
 
+            // For each desktop preview slot that has a new image, upload it to the preview-pictures folder
             foreach (['desktop_1', 'desktop_2', 'desktop_3', 'desktop_4', 'desktop_5', 'desktop_6'] as $slot) {
                 $preview = $stagedFiles['previews['.$slot.']'] ?? $request->file('previews.'.$slot);
                 if ($preview !== null) {
@@ -236,6 +255,7 @@ class Dashboard extends Controller
             }
 
             DB::transaction(function () use ($user, $validated, $newPhoto, $newPreviews): void {
+                // Keep existing previews and overwrite only the slots that got a new image
                 $currentPreviews = $user->preview_images ?? [];
                 $mergedPreviews = array_merge($currentPreviews, $newPreviews);
 
@@ -253,6 +273,7 @@ class Dashboard extends Controller
                 foreach (array_keys(self::SOCIAL_PLATFORMS) as $platform) {
                     $url = $validated['socials'][$platform] ?? null;
 
+                    // A filled link is saved; an empty one removes the existing entry
                     if (filled($url)) {
                         $user->socials()->updateOrCreate(
                             ['platform' => $platform],
@@ -266,6 +287,7 @@ class Dashboard extends Controller
                 }
             });
         } catch (Throwable $exception) {
+            // Saving failed: remove the files uploaded in this request so nothing is orphaned in the bucket
             foreach ($newFiles as $path) {
                 try {
                     if (! $images->delete($path)) {
@@ -279,6 +301,7 @@ class Dashboard extends Controller
             throw $exception;
         }
 
+        // Saved successfully: now it is safe to delete the images that were replaced
         foreach ($replacedFiles as $path) {
             try {
                 if (! $images->delete($path)) {
