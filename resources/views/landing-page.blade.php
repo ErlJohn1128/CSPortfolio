@@ -129,7 +129,7 @@
                                     <p class="text-blue-400 text-xs sm:text-sm">
                                         {{ $student->block ?? 'Block not provided' }}
                                     </p>
-                                    <p class="line-clamps-2 wrap-break-word text-xs sm:text-sm text-gray-600 italic justify">
+                                    <p class="line-clamp-2 wrap-break-word text-xs sm:text-sm text-gray-600 italic justify">
                                         "{{ $student->bio }}"
                                     </p>
                                 </div>
