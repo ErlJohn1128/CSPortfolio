@@ -227,7 +227,8 @@
                         @enderror
                     </div>
                 </section>
-
+                
+                {{-- Form for Repository Link and Deployed Site --}}
                 <section class="flex flex-col gap-5 rounded-md border border-zinc-200 bg-white p-5 shadow-sm shadow-zinc-950/5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6">
                     <div class="flex flex-col gap-1 border-b border-zinc-100 pb-4 dark:border-zinc-800">
                         <h2 class="text-base font-semibold">Portfolio links</h2>
@@ -246,14 +247,20 @@
                     </div>
                 </section>
 
+                {{-- Form for Image Upload --}}
                 <section class="flex flex-col gap-5 rounded-md border border-zinc-200 bg-white p-5 shadow-sm shadow-zinc-950/5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6">
                     <div class="flex flex-col gap-1 border-b border-zinc-100 pb-4 dark:border-zinc-800">
-                        <h2 class="text-base font-semibold">Portfolio previews</h2>
-                        <p class="text-xs leading-5 text-zinc-600 dark:text-zinc-400">Upload three to six desktop previews. The first three are required; the last three are optional. JPEG, PNG or WebP, up to 2 MB each. Adjust the crop to fit the screen.</p>
-                        <p class="text-xs leading-5 text-zinc-600 dark:text-zinc-400">Leave an existing preview empty to keep it.</p>
+                        <h2 class="text-base font-semibold">
+                            Portfolio previews
+                        </h2>
+                        <p class="text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                            Upload three to six desktop previews. The first three are required; the last three are optional. JPEG, PNG or WebP, up to 2 MB each. Adjust the crop to fit the screen.
+                        </p>
+                        <p class="text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                            Leave an existing preview empty to keep it.
+                        </p>
                     </div>
-
-                    {{-- Form for Image Upload --}}
+                    
                     @foreach (range(1, 6) as $index)
                         <fieldset class="min-w-0 rounded-md border border-zinc-200 bg-zinc-50/60 p-4 dark:border-zinc-700 dark:bg-zinc-950/40">
                             

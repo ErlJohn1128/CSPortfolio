@@ -30,38 +30,38 @@ class ProcessProfileUploads
 {
     public function __construct(private ProfileImages $images) {}
 
-    /*
-        Handle an incoming request before going to Controllers.
-
-        Checks if any profile images were staged for upload. If yes:
-        1. Validates the staged slot selections
-        2. Downloads temporary files from cloud storage
-        3. Creates UploadedFile objects for the request
-        4. Passes the request to the controller
-        5. Cleans up all temporary files (always, via finally)
+    /**
+     * Handle an incoming request before going to Controllers.
+     * 
+     * Checks if any profile images were staged for upload. If yes:
+     * 1. Validates the staged slot selections
+     * 2. Downloads temporary files from cloud storage
+     * 3. Creates UploadedFile objects for the request
+     * 4. Passes the request to the controller
+     * 5. Cleans up all temporary files (always, via finally)
     */
     public function handle(Request $request, Closure $next): Response
     {
-        /*
-            Define all valid image slots a user can upload
+        /**
+         * Define all valid image slots a user can upload
         */
         $slots = [
             'profile_photo', 'desktop_1', 'desktop_2', 'desktop_3',
             'desktop_4', 'desktop_5', 'desktop_6',
         ];
 
-        /*
-            Defines the base rule for the outer 'staged' array.
-
-            Expects a 'staged' input that is either:
-            - Null (no images being staged)
-            - An array with keys limited to the defined slots above
-
-            Example valid input:
-            'staged' => [
-                'profile_photo' => '1',
-                'desktop_1' => '1',
-            ]
+        /**
+         * Defines the base rule for the outer 'staged' array.
+         * 
+         * Expects a 'staged' input that is either:
+         * - Null (no images being staged)
+         * - An array with keys limited to the defined slots above
+         * 
+         * Example valid input:
+         * 'staged' => [
+         *      'profile_photo' => '1',
+         *      'desktop_1' => '1',
+         * ]
         */
         $rules = [
             'staged' => ['nullable', 'array:'.implode(',', $slots)],
@@ -245,15 +245,13 @@ class ProcessProfileUploads
             return $next($request);
         } finally {
             /*
-                ALWAYS clean up temporary files, whether the request succeeded or failed.
+                CLEAN UP temporary files, whether the request succeeded or failed.
 
                 The finally block runs regardless of:
                 - Successful file processing
                 - Validation errors
                 - Runtime exceptions
                 - Controller errors
-
-                This ensures we never leave orphaned temp files on disk
             */
             foreach ($temporaryFiles as $path) {
                 /*
