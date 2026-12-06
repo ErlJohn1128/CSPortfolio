@@ -253,18 +253,46 @@
                         <p class="text-xs leading-5 text-zinc-600 dark:text-zinc-400">Leave an existing preview empty to keep it.</p>
                     </div>
 
+                    {{-- Form for Image Upload --}}
                     @foreach (range(1, 6) as $index)
                         <fieldset class="min-w-0 rounded-md border border-zinc-200 bg-zinc-50/60 p-4 dark:border-zinc-700 dark:bg-zinc-950/40">
-                            <legend class="px-1 text-sm font-semibold">Preview {{ $index }}{{ $index <= 3 ? ' (required)' : ' (optional)' }}</legend>
+                            
+                            <legend class="px-1 text-sm font-semibold">
+                                Preview {{ $index }}{{ $index <= 3 ? ' (required)' : ' (optional)' }}
+                            </legend>
+
                             @php($slot = 'desktop_'.$index)
+
                             <div class="flex min-w-0 flex-col gap-2" data-image-crop data-crop-ratio="16:9" data-crop-source="{{ filled($user->preview_images[$slot] ?? null) ? $profileImages->url($user->preview_images[$slot]) : '' }}">
                                 <label for="preview-{{ $slot }}" class="text-sm font-medium">Desktop (16:9)</label>
+                                
                                 @if (filled($user->preview_images[$slot] ?? null))
-                                    <img data-crop-current src="{{ $profileImages->url($user->preview_images[$slot]) }}" alt="Current desktop preview {{ $index }}" class="aspect-video w-full rounded-md object-cover" />
+                                    <img 
+                                        data-crop-current 
+                                        src="{{ $profileImages->url($user->preview_images[$slot]) }}"
+                                        alt="Current desktop preview {{ $index }}" 
+                                        class="aspect-video w-full rounded-md object-cover" 
+                                    />
                                 @endif
-                                <input id="preview-{{ $slot }}" name="previews[{{ $slot }}]" type="file" accept="image/jpeg,image/png,image/webp" @required($index <= 3 && blank($user->preview_images[$slot] ?? null)) class="w-full min-w-0 rounded-md border border-zinc-300 bg-white p-1.5 text-xs text-zinc-600 file:mr-3 file:rounded-md file:border-0 file:bg-zinc-100 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-zinc-700 hover:file:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-400 dark:file:bg-zinc-800 dark:file:text-zinc-200 dark:hover:file:bg-zinc-700" />
+
+                                <input 
+                                    id="preview-{{ $slot }}" 
+                                    name="previews[{{ $slot }}]" 
+                                    type="file" accept="image/jpeg,image/png,image/webp" 
+                                    @required($index <= 3 && blank($user->preview_images[$slot] ?? null)) 
+                                    class="w-full min-w-0 rounded-md border border-zinc-300 bg-white p-1.5 text-xs text-zinc-600 file:mr-3 file:rounded-md file:border-0 file:bg-zinc-100 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-zinc-700 hover:file:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-400 dark:file:bg-zinc-800 dark:file:text-zinc-200 dark:hover:file:bg-zinc-700"
+                                />
+
                                 @php($cropId = 'preview-'.$slot)
-                                <button type="button" data-crop-edit hidden class="w-fit rounded-md border border-zinc-300 px-3 py-1.5 text-xs dark:border-zinc-700">Adjust current crop</button>
+
+                                <button 
+                                    type="button" 
+                                    data-crop-edit hidden 
+                                    class="w-fit rounded-md border border-zinc-300 px-3 py-1.5 text-xs dark:border-zinc-700"
+                                >
+                                    Adjust current crop
+                                </button>
+                                
                                 <div data-crop-editor hidden class="flex flex-col gap-4 rounded-md border border-zinc-200 p-3 dark:border-zinc-700">
                                     <p class="text-sm font-medium">Adjust crop</p>
                                     <p class="text-xs text-zinc-500">Use the sliders or enter a percentage to adjust the crop. Saving replaces the image; upload the original again to restore cropped-out areas.</p>

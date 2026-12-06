@@ -10,15 +10,22 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RestrictRegistration
 {
+
     /**
-     * Handle an incoming request.
+     * Summary of handle
      *
-     * @param  Closure(Request): (Response)  $next
+     * @param Request $request
+     * @param Closure $next
+     * @return Response
+     * 
+     * Ensures that no one can register if registration is closed
      */
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->routeIs('register')) {
-            $open = DB::table('site_settings')->where('id', 1)->value('registration_open');
+            $open =
+                DB::table('site_settings')->where('id', 1)->value('registration_open');
+
             abort_if($open === null, 500, 'Registration settings are missing.');
 
             if (! $open) {
@@ -29,7 +36,9 @@ class RestrictRegistration
         if ($request->routeIs('register.store')) {
             return app(ThrottleRequests::class)->handle($request, function (Request $request) use ($next): Response {
                 $open = DB::table('site_settings')->where('id', 1)->value('registration_open');
+
                 abort_if($open === null, 500, 'Registration settings are missing.');
+
                 abort_unless($open, 403, 'Registration is currently closed.');
 
                 return $next($request);

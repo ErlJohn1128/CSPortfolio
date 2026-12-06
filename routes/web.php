@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Controllers\Dashboard;
-use App\Http\Middleware\HydrateProfileUploads;
+use App\Http\Middleware\ProcessProfileUploads;
 use App\Models\User;
 use App\Services\ListedProfiles;
 use Illuminate\Auth\Events\Verified;
@@ -26,10 +26,12 @@ Route::get('/email/verification/complete/{user}/{hash}', function (User $user, s
 // Get Landing Page
 Route::get('/', function (Request $request, ListedProfiles $profiles) {
     $blocks = ['BSCS-2A' => 'BSCS2A'];
+
     $filters = $request->validate([
         'search' => ['nullable', 'string', 'max:255'],
         'block' => ['nullable', 'string', Rule::in(array_keys($blocks))],
     ]);
+    
     $search = trim($filters['search'] ?? '');
     $block = array_key_exists('block', $filters) ? $filters['block'] : 'BSCS-2A';
     $users = $profiles->get()
@@ -65,7 +67,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/dashboard/registration', [Dashboard::class, 'updateRegistration'])->name('dashboard.registration');
     Route::delete('/dashboard/users/{user}', [Dashboard::class, 'deleteUser'])->middleware('throttle:admin-user-deletion')->name('dashboard.users.delete');
     Route::post('/dashboard/uploads', [Dashboard::class, 'uploadUrl'])->middleware('throttle:30,1')->name('dashboard.upload-url');
-    Route::post('/dashboard', [Dashboard::class, 'store'])->middleware(HydrateProfileUploads::class)->name('dashboard.store');
+    Route::post('/dashboard', [Dashboard::class, 'store'])->middleware(ProcessProfileUploads::class)->name('dashboard.store');
 });
 
 require __DIR__.'/settings.php';

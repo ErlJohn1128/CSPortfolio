@@ -34,7 +34,8 @@ class Dashboard extends Controller
         $user = $request->user();
         $isAdministrator = $user->can('manage-user-listings');
 
-        $registrationOpen = $isAdministrator ? DB::table('site_settings')->where('id', 1)->value('registration_open') : null;
+        $registrationOpen = $isAdministrator ? 
+            DB::table('site_settings')->where('id', 1)->value('registration_open') : null;
 
         abort_if($isAdministrator && $registrationOpen === null, 500, 'Registration settings are missing.');
 
@@ -168,46 +169,51 @@ class Dashboard extends Controller
         return response()->json(['url' => $url]);
     }
 
+    /*
+        Function for storing user information
+    */
     public function store(Request $request, ProfileImages $images): RedirectResponse
     {
-        // Checks if user is logged in
         $user = $request->user();
         abort_if($user === null, 403);
 
-        // Validation rules for the social links: only known platforms are allowed, and email must be an email, others a URL
+        /*
+            Defines validation rules for the social links: only known platforms are allowed
+            (Base on the declared SOCIAL_PLATFORMS array at the top of this file),
+            and email must be an email, others a URL
+        */
         $socialRules = [
             'socials' => ['required', 'array:'.implode(',', array_keys(self::SOCIAL_PLATFORMS))],
         ];
 
+        /*
+            Add new keys to $socialRules
+        */
         foreach (array_keys(self::SOCIAL_PLATFORMS) as $platform) {
             $socialRules['socials.'.$platform] = $platform === 'email'
                 ? ['nullable', 'email', 'max:2048']
                 : ['nullable', 'url', 'max:2048'];
         }
 
-        // Images uploaded directly to the staging bucket, rebuilt as files by the HydrateProfileUploads middleware
+        /*
+            Upload image to staging bucket, rebuilt as file by the ProcessProfileUploads middleware
+        */
         $stagedFiles = $request->attributes->get('profile_staged_files', []);
 
-        // Define validation rules for the core student profile fields
+        /*
+          Defines rules for validation of student profile
+        */
         $validationRules = [
-            // Basic student identity and class block restriction
             'name' => ['required', 'string', 'max:255'],
             'block' => ['required', Rule::in(['BSCS-2A'])],
 
-            // Optional personal bio and mandatory project overview
             'bio' => ['nullable', 'string', 'max:2000'],
             'project_description' => ['required', 'string', 'max:2000'],
 
-            // Must be an HTTPS link pointing strictly to a valid github.com/owner/repo path
             'portfolio_repository_url' => ['required', 'url:https', 'max:2048', 'regex:~\Ahttps://github\.com/[a-zA-Z0-9][a-zA-Z0-9-]{0,38}/[a-zA-Z0-9_.-]+/?\z~i'],
-            
-            // Live deployed site link (allows HTTP or HTTPS)
             'portfolio_site_url' => ['required', 'url:http,https', 'max:2048'],
 
-            // Optional avatar upload (JPG, JPEG, PNG, or WebP, max 2 MB)
             'profile_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-
-            // Merge the dynamically generated social platform rules
             ...$socialRules,
         ];
 
